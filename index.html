@@ -96,6 +96,20 @@
 
     .mode-options { display: flex; gap: 6px; }
 
+    .target-score {
+      min-height: 36px;
+      padding: 0 30px 0 12px;
+      border: 1px solid rgba(146, 162, 187, .26);
+      border-radius: 999px;
+      background: #142236;
+      color: #f3f7ff;
+      font: inherit;
+      font-size: .8rem;
+      font-weight: 700;
+    }
+
+    .target-score:disabled { opacity: .7; }
+
     .mode-button {
       min-height: 36px;
       padding: 0 14px;
@@ -247,6 +261,7 @@
       .mode-button { min-height: 42px; padding: 0 12px; font-size: .75rem; }
       .mode-options { width: 100%; }
       .mode-options button { flex: 1; }
+      .target-score { min-height: 42px; }
       .joystick-controls { margin-top: 16px; }
       .joystick-pad { width: 108px; height: 108px; }
       .joystick-knob { width: 46px; height: 46px; }
@@ -273,6 +288,12 @@
         <button class="mode-button" type="button" data-mode="cpu" aria-pressed="true">1 player vs CPU</button>
         <button class="mode-button" type="button" data-mode="two" aria-pressed="false">2 players</button>
       </div>
+      <label class="mode-label" for="target-score">Points to win</label>
+      <select class="target-score" id="target-score">
+        <option value="5">5</option>
+        <option value="10">10</option>
+        <option value="20">20</option>
+      </select>
     </div>
 
     <section class="court" aria-label="Pong game">
@@ -280,7 +301,7 @@
       <div class="overlay" id="overlay">
         <div class="overlay-card">
           <h2 id="overlay-title">Ready to play?</h2>
-          <p id="overlay-message">First to 5 wins. Use W/S or drag the court to move your paddle.</p>
+          <p id="overlay-message"></p>
           <button id="start-button" type="button">Start game</button>
         </div>
       </div>
@@ -303,7 +324,7 @@
 
     <footer class="footer">
       <span id="controls-hint"><strong>Move:</strong> use the joystick, W/S, or drag the court</span>
-      <span><strong>First to 5</strong> wins</span>
+      <span><strong id="score-limit">First to 5</strong> wins</span>
     </footer>
     <p id="game-status" class="score-label" aria-live="polite" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></p>
   </main>
@@ -321,6 +342,8 @@
       const leftLabel = document.querySelector("#left-label");
       const rightLabel = document.querySelector("#right-label");
       const controlsHint = document.querySelector("#controls-hint");
+      const targetScoreSelect = document.querySelector("#target-score");
+      const scoreLimit = document.querySelector("#score-limit");
       const rightJoystickPlayer = document.querySelector('.joystick-player[data-side="right"]');
       const joystickPads = [...document.querySelectorAll(".joystick-pad")];
       const joystickPointers = new Map();
@@ -337,7 +360,7 @@
       const joystickValues = { left: 0, right: 0 };
       const joystickSpeed = 250;
       const joystickDeadZone = .1;
-      const winningScore = 5;
+      let winningScore = Number(targetScoreSelect.value);
       let mode = "cpu";
       let running = false;
       let lastFrame = 0;
@@ -472,7 +495,7 @@
         updateModeControls();
         lastFrame = performance.now();
         resetBall(Math.random() < .5 ? -1 : 1);
-        gameStatus.textContent = `${mode === "two" ? "Two-player" : "CPU"} game started. First to five wins.`;
+        gameStatus.textContent = `${mode === "two" ? "Two-player" : "CPU"} game started. First to ${winningScore} wins.`;
       }
 
       function updateModeControls() {
@@ -480,6 +503,18 @@
           button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
           button.disabled = running;
         });
+        targetScoreSelect.disabled = running;
+      }
+
+      function updateGameInstructions() {
+        scoreLimit.textContent = `First to ${winningScore}`;
+        if (!running && startButton.textContent === "Play again") {
+          overlayMessage.textContent = `${player.score} — ${cpu.score}. Next game: first to ${winningScore}. Play another round?`;
+          return;
+        }
+        overlayMessage.textContent = mode === "two"
+          ? `First to ${winningScore} wins. Use the joysticks below, W/S and ↑/↓, or drag your half of the court.`
+          : `First to ${winningScore} wins. Use the joystick below, W/S, or drag the court to move your paddle.`;
       }
 
       function setMode(nextMode) {
@@ -495,9 +530,7 @@
         controlsHint.innerHTML = mode === "two"
           ? "<strong>Move:</strong> joysticks · P1 W/S · P2 ↑/↓"
           : "<strong>Move:</strong> joystick · W/S or drag the court";
-        overlayMessage.textContent = mode === "two"
-          ? "First to 5 wins. Use the joysticks below, W/S and ↑/↓, or drag your half of the court."
-          : "First to 5 wins. Use the joystick below, W/S, or drag the court to move your paddle.";
+        updateGameInstructions();
         updateModeControls();
       }
 
@@ -514,6 +547,10 @@
       window.addEventListener("blur", () => keys.clear());
       startButton.addEventListener("click", startGame);
       modeButtons.forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
+      targetScoreSelect.addEventListener("change", () => {
+        winningScore = Number(targetScoreSelect.value);
+        updateGameInstructions();
+      });
 
       function movePaddle(event, side) {
         const bounds = canvas.getBoundingClientRect();
