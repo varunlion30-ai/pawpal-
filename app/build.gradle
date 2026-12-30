@@ -1,0 +1,32 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.varunlion30ai.pong"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.varunlion30ai.pong"
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs += "$buildDir/generated/gameAssets"
+        }
+    }
+}
+
+tasks.register("copyGamePage", Copy) {
+    from rootProject.file("index.html")
+    into layout.buildDirectory.dir("generated/gameAssets")
+    rename { "index.html" }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("copyGamePage")
+}

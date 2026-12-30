@@ -79,6 +79,81 @@
 
     .score-divider { color: #596a84; font-size: 1.5rem; }
 
+    .mode-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 2px 14px;
+    }
+
+    .mode-label {
+      color: #92a2bb;
+      font-size: .75rem;
+      font-weight: 750;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .mode-options { display: flex; gap: 6px; }
+
+    .target-score {
+      min-height: 36px;
+      padding: 0 30px 0 12px;
+      border: 1px solid rgba(146, 162, 187, .26);
+      border-radius: 999px;
+      background: #142236;
+      color: #f3f7ff;
+      font: inherit;
+      font-size: .8rem;
+      font-weight: 700;
+    }
+
+    .target-score:disabled { opacity: .7; }
+
+    .download-row {
+      display: flex;
+      justify-content: flex-end;
+      margin: 0 2px 14px;
+    }
+
+    .download-app {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 16px;
+      border: 1px solid rgba(35, 215, 186, .4);
+      border-radius: 999px;
+      background: rgba(35, 215, 186, .1);
+      color: #52f0d7;
+      font-size: .82rem;
+      font-weight: 800;
+      text-decoration: none;
+      transition: background .15s ease, transform .15s ease;
+    }
+
+    .download-app:hover {
+      transform: translateY(-2px);
+      background: rgba(35, 215, 186, .2);
+    }
+
+    .download-app:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+
+    .mode-button {
+      min-height: 36px;
+      padding: 0 14px;
+      border: 1px solid rgba(146, 162, 187, .26);
+      background: rgba(255, 255, 255, .04);
+      color: #c3cee0;
+      font-size: .8rem;
+      font-weight: 700;
+    }
+
+    .mode-button:hover { background: rgba(255, 255, 255, .09); }
+    .mode-button[aria-pressed="true"] { border-color: #23d7ba; background: rgba(35, 215, 186, .14); color: #52f0d7; }
+    .mode-button:disabled { cursor: default; opacity: .7; transform: none; }
+
     .court {
       position: relative;
       overflow: hidden;
@@ -86,6 +161,64 @@
       border-radius: 18px;
       background: #0a1321;
       box-shadow: 0 24px 70px rgba(0, 0, 0, .35), 0 0 0 6px rgba(255, 255, 255, .025);
+    }
+
+    .joystick-controls {
+      display: flex;
+      justify-content: center;
+      gap: clamp(36px, 12vw, 100px);
+      margin: 20px 0 4px;
+    }
+
+    .joystick-controls[hidden] { display: none; }
+
+    .joystick-player {
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+    }
+
+    .joystick-player[hidden] { display: none; }
+
+    .joystick-label {
+      color: #aebbd0;
+      font-size: .7rem;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .joystick-pad {
+      position: relative;
+      width: 116px;
+      height: 116px;
+      border: 1px solid rgba(146, 162, 187, .35);
+      border-radius: 50%;
+      background: radial-gradient(circle, #1d2c41 0%, #142236 67%, #101a2b 68%);
+      box-shadow: inset 0 5px 16px rgba(0, 0, 0, .32), 0 8px 20px rgba(0, 0, 0, .2);
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+
+    .joystick-pad:active { cursor: grabbing; }
+
+    .joystick-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      border: 1px solid rgba(255, 255, 255, .55);
+      border-radius: 50%;
+      background: linear-gradient(145deg, #51f0d7, #14ad9c);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .35), inset 0 2px 4px rgba(255, 255, 255, .35);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .joystick-player[data-side="right"] .joystick-knob {
+      background: linear-gradient(145deg, #b3bdff, #7384eb);
     }
 
     canvas {
@@ -154,6 +287,16 @@
       .score { font-size: 1.65rem; }
       .score-label { font-size: .55rem; }
       .footer { font-size: .75rem; }
+      .mode-row { align-items: flex-start; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+      .download-row { margin-bottom: 10px; }
+      .download-app { min-height: 42px; }
+      .mode-button { min-height: 42px; padding: 0 12px; font-size: .75rem; }
+      .mode-options { width: 100%; }
+      .mode-options button { flex: 1; }
+      .target-score { min-height: 42px; }
+      .joystick-controls { margin-top: 16px; }
+      .joystick-pad { width: 108px; height: 108px; }
+      .joystick-knob { width: 46px; height: 46px; }
     }
   </style>
 </head>
@@ -165,26 +308,62 @@
         <h1>Pong</h1>
       </div>
       <div class="scoreboard" aria-label="Score">
-        <div><span class="score-label">You</span><span class="score" id="player-score">0</span></div>
+        <div><span class="score-label" id="left-label">You</span><span class="score" id="player-score">0</span></div>
         <span class="score-divider" aria-hidden="true">:</span>
-        <div><span class="score-label">CPU</span><span class="score" id="cpu-score">0</span></div>
+        <div><span class="score-label" id="right-label">CPU</span><span class="score" id="cpu-score">0</span></div>
       </div>
     </header>
+
+    <div class="download-row">
+      <a class="download-app" href="https://github.com/varunlion30-ai/pawpal-/releases/latest/download/pong.apk" aria-label="Download the Pong Android APK">
+        <span aria-hidden="true">↓</span>
+        Download Android APK
+      </a>
+    </div>
+
+    <div class="mode-row">
+      <span class="mode-label">Play mode</span>
+      <div class="mode-options" role="group" aria-label="Choose game mode">
+        <button class="mode-button" type="button" data-mode="cpu" aria-pressed="true">1 player vs CPU</button>
+        <button class="mode-button" type="button" data-mode="two" aria-pressed="false">2 players</button>
+      </div>
+      <label class="mode-label" for="target-score">Points to win</label>
+      <select class="target-score" id="target-score">
+        <option value="5">5</option>
+        <option value="10">10</option>
+        <option value="20">20</option>
+      </select>
+    </div>
 
     <section class="court" aria-label="Pong game">
       <canvas id="game" width="800" height="500" aria-label="Pong playing field"></canvas>
       <div class="overlay" id="overlay">
         <div class="overlay-card">
           <h2 id="overlay-title">Ready to play?</h2>
-          <p id="overlay-message">First to 5 wins. Move your paddle with W/S, ↑/↓, or your mouse.</p>
+          <p id="overlay-message"></p>
           <button id="start-button" type="button">Start game</button>
         </div>
       </div>
     </section>
 
+    <div class="joystick-controls" id="joystick-controls" aria-label="Paddle joysticks">
+      <div class="joystick-player" data-side="left">
+        <span class="joystick-label" id="left-joystick-label">You</span>
+        <div class="joystick-pad" data-side="left" role="group" aria-label="Joystick for your paddle">
+          <span class="joystick-knob" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="joystick-player" data-side="right" hidden>
+        <span class="joystick-label" id="right-joystick-label">Player 2</span>
+        <div class="joystick-pad" data-side="right" role="group" aria-label="Joystick for Player 2 paddle">
+          <span class="joystick-knob" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+
     <footer class="footer">
-      <span><strong>Move:</strong> W/S · ↑/↓ · mouse</span>
-      <span><strong>First to 5</strong> wins</span>
+      <span id="controls-hint"><strong>Move:</strong> use the joystick, W/S, or drag the court</span>
+      <span><strong id="score-limit">First to 5</strong> wins</span>
     </footer>
     <p id="game-status" class="score-label" aria-live="polite" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></p>
   </main>
@@ -199,7 +378,16 @@
       const startButton = document.querySelector("#start-button");
       const playerScoreLabel = document.querySelector("#player-score");
       const cpuScoreLabel = document.querySelector("#cpu-score");
+      const leftLabel = document.querySelector("#left-label");
+      const rightLabel = document.querySelector("#right-label");
+      const controlsHint = document.querySelector("#controls-hint");
+      const targetScoreSelect = document.querySelector("#target-score");
+      const scoreLimit = document.querySelector("#score-limit");
+      const rightJoystickPlayer = document.querySelector('.joystick-player[data-side="right"]');
+      const joystickPads = [...document.querySelectorAll(".joystick-pad")];
+      const joystickPointers = new Map();
       const gameStatus = document.querySelector("#game-status");
+      const modeButtons = [...document.querySelectorAll("[data-mode]")];
       const width = canvas.width;
       const height = canvas.height;
       const paddle = { width: 13, height: 92, speed: 440 };
@@ -207,7 +395,12 @@
       const cpu = { x: width - 28 - paddle.width, y: (height - paddle.height) / 2, score: 0 };
       const ball = { x: width / 2, y: height / 2, radius: 8, vx: 0, vy: 0 };
       const keys = new Set();
-      const winningScore = 5;
+      const activePointers = new Map();
+      const joystickValues = { left: 0, right: 0 };
+      const joystickSpeed = 340;
+      const joystickDeadZone = .1;
+      let winningScore = Number(targetScoreSelect.value);
+      let mode = "cpu";
       let running = false;
       let lastFrame = 0;
 
@@ -255,14 +448,24 @@
       }
 
       function update(delta) {
-        if (keys.has("w") || keys.has("arrowup")) player.y -= paddle.speed * delta;
-        if (keys.has("s") || keys.has("arrowdown")) player.y += paddle.speed * delta;
+        const leftKeyboard = Number(keys.has("s")) - Number(keys.has("w")) +
+          Number(mode === "cpu" && keys.has("arrowdown")) - Number(mode === "cpu" && keys.has("arrowup"));
+        player.y += (leftKeyboard
+          ? leftKeyboard * paddle.speed
+          : joystickValues.left * joystickSpeed) * delta;
         player.y = Math.max(0, Math.min(height - paddle.height, player.y));
 
-        const cpuTarget = ball.y - paddle.height / 2;
-        const cpuDifference = cpuTarget - cpu.y;
-        const cpuSpeed = Math.min(paddle.speed * .72, Math.abs(cpuDifference) * 3);
-        cpu.y += Math.sign(cpuDifference) * cpuSpeed * delta;
+        if (mode === "two") {
+          const rightKeyboard = Number(keys.has("arrowdown")) - Number(keys.has("arrowup"));
+          cpu.y += (rightKeyboard
+            ? rightKeyboard * paddle.speed
+            : joystickValues.right * joystickSpeed) * delta;
+        } else {
+          const cpuTarget = ball.y - paddle.height / 2;
+          const cpuDifference = cpuTarget - cpu.y;
+          const cpuSpeed = Math.min(paddle.speed * .72, Math.abs(cpuDifference) * 3);
+          cpu.y += Math.sign(cpuDifference) * cpuSpeed * delta;
+        }
         cpu.y = Math.max(0, Math.min(height - paddle.height, cpu.y));
 
         ball.x += ball.vx * delta;
@@ -286,25 +489,29 @@
           ball.x = hitsPlayer ? player.x + paddle.width + ball.radius : cpu.x - ball.radius;
         }
 
-        if (ball.x < 0) scorePoint(cpu, player, "CPU");
-        if (ball.x > width) scorePoint(player, cpu, "You");
+        if (ball.x < 0) scorePoint(cpu, "right");
+        if (ball.x > width) scorePoint(player, "left");
       }
 
-      function scorePoint(scorer, opponent, name) {
+      function scorePoint(scorer, side) {
         scorer.score += 1;
         playerScoreLabel.textContent = player.score;
         cpuScoreLabel.textContent = cpu.score;
-        gameStatus.textContent = `${name} scored. You ${player.score}, CPU ${cpu.score}.`;
+        const leftName = mode === "two" ? "Player 1" : "You";
+        const rightName = mode === "two" ? "Player 2" : "CPU";
+        const scorerName = side === "left" ? leftName : rightName;
+        gameStatus.textContent = `${scorerName} scored. ${leftName} ${player.score}, ${rightName} ${cpu.score}.`;
 
         if (scorer.score >= winningScore) {
           running = false;
-          overlayTitle.textContent = name === "You" ? "You win!" : "CPU wins";
+          overlayTitle.textContent = `${scorerName} wins!`;
           overlayMessage.textContent = `${player.score} — ${cpu.score}. Play another round?`;
           startButton.textContent = "Play again";
+          updateModeControls();
           overlay.hidden = false;
           return;
         }
-        resetBall(name === "You" ? 1 : -1);
+        resetBall(side === "left" ? 1 : -1);
       }
 
       function frame(timestamp) {
@@ -324,9 +531,46 @@
         cpuScoreLabel.textContent = "0";
         overlay.hidden = true;
         running = true;
+        updateModeControls();
         lastFrame = performance.now();
         resetBall(Math.random() < .5 ? -1 : 1);
-        gameStatus.textContent = "Game started. First to five wins.";
+        gameStatus.textContent = `${mode === "two" ? "Two-player" : "CPU"} game started. First to ${winningScore} wins.`;
+      }
+
+      function updateModeControls() {
+        modeButtons.forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+          button.disabled = running;
+        });
+        targetScoreSelect.disabled = running;
+      }
+
+      function updateGameInstructions() {
+        scoreLimit.textContent = `First to ${winningScore}`;
+        if (!running && startButton.textContent === "Play again") {
+          overlayMessage.textContent = `${player.score} — ${cpu.score}. Next game: first to ${winningScore}. Play another round?`;
+          return;
+        }
+        overlayMessage.textContent = mode === "two"
+          ? `First to ${winningScore} wins. Use the joysticks below, W/S and ↑/↓, or drag your half of the court.`
+          : `First to ${winningScore} wins. Use the joystick below, W/S, or drag the court to move your paddle.`;
+      }
+
+      function setMode(nextMode) {
+        if (running) return;
+        mode = nextMode;
+        const leftName = mode === "two" ? "Player 1" : "You";
+        const rightName = mode === "two" ? "Player 2" : "CPU";
+        leftLabel.textContent = leftName;
+        rightLabel.textContent = rightName;
+        document.querySelector("#left-joystick-label").textContent = leftName;
+        document.querySelector("#right-joystick-label").textContent = rightName;
+        rightJoystickPlayer.hidden = mode !== "two";
+        controlsHint.innerHTML = mode === "two"
+          ? "<strong>Move:</strong> joysticks · P1 W/S · P2 ↑/↓"
+          : "<strong>Move:</strong> joystick · W/S or drag the court";
+        updateGameInstructions();
+        updateModeControls();
       }
 
       document.addEventListener("keydown", (event) => {
@@ -341,14 +585,80 @@
       document.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
       window.addEventListener("blur", () => keys.clear());
       startButton.addEventListener("click", startGame);
-      canvas.addEventListener("pointermove", (event) => {
-        if (event.pointerType === "touch" || event.pointerType === "mouse") {
-          const bounds = canvas.getBoundingClientRect();
-          player.y = ((event.clientY - bounds.top) / bounds.height) * height - paddle.height / 2;
-          player.y = Math.max(0, Math.min(height - paddle.height, player.y));
-        }
+      modeButtons.forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
+      targetScoreSelect.addEventListener("change", () => {
+        winningScore = Number(targetScoreSelect.value);
+        updateGameInstructions();
       });
 
+      function movePaddle(event, side) {
+        const bounds = canvas.getBoundingClientRect();
+        const y = ((event.clientY - bounds.top) / bounds.height) * height - paddle.height / 2;
+        const controlledPaddle = side === "right" ? cpu : player;
+        controlledPaddle.y = Math.max(0, Math.min(height - paddle.height, y));
+      }
+
+      canvas.addEventListener("pointerdown", (event) => {
+        const bounds = canvas.getBoundingClientRect();
+        const side = mode === "two" && event.clientX >= bounds.left + bounds.width / 2 ? "right" : "left";
+        if (event.pointerType === "touch") {
+          activePointers.set(event.pointerId, side);
+          canvas.setPointerCapture(event.pointerId);
+        }
+        movePaddle(event, side);
+      });
+
+      canvas.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "touch") {
+          const side = activePointers.get(event.pointerId);
+          if (side) movePaddle(event, side);
+        } else if (event.pointerType === "mouse") {
+          const bounds = canvas.getBoundingClientRect();
+          const side = mode === "two" && event.clientX >= bounds.left + bounds.width / 2 ? "right" : "left";
+          movePaddle(event, side);
+        }
+      });
+      canvas.addEventListener("pointerup", (event) => activePointers.delete(event.pointerId));
+      canvas.addEventListener("pointercancel", (event) => activePointers.delete(event.pointerId));
+
+      function moveWithJoystick(event, pad) {
+        const bounds = pad.getBoundingClientRect();
+        const knob = pad.querySelector(".joystick-knob");
+        const maxOffset = bounds.height / 2 - knob.offsetHeight / 2;
+        const offset = Math.max(-maxOffset, Math.min(maxOffset, event.clientY - (bounds.top + bounds.height / 2)));
+        knob.style.top = `${bounds.height / 2 + offset}px`;
+        const strength = Math.abs(offset) / maxOffset;
+        const side = pad.dataset.side;
+        joystickValues[side] = strength <= joystickDeadZone
+          ? 0
+          : Math.sign(offset) * ((strength - joystickDeadZone) / (1 - joystickDeadZone));
+      }
+
+      function centerJoystick(pad) {
+        pad.querySelector(".joystick-knob").style.top = "50%";
+        joystickValues[pad.dataset.side] = 0;
+      }
+
+      joystickPads.forEach((pad) => {
+        pad.addEventListener("pointerdown", (event) => {
+          joystickPointers.set(event.pointerId, pad);
+          pad.setPointerCapture(event.pointerId);
+          moveWithJoystick(event, pad);
+        });
+        pad.addEventListener("pointermove", (event) => {
+          if (joystickPointers.get(event.pointerId) === pad) moveWithJoystick(event, pad);
+        });
+        const releaseJoystick = (event) => {
+          if (joystickPointers.get(event.pointerId) === pad) {
+            joystickPointers.delete(event.pointerId);
+            centerJoystick(pad);
+          }
+        };
+        pad.addEventListener("pointerup", releaseJoystick);
+        pad.addEventListener("pointercancel", releaseJoystick);
+      });
+
+      setMode(mode);
       draw();
       requestAnimationFrame(frame);
     })();
