@@ -334,6 +334,9 @@
       const ball = { x: width / 2, y: height / 2, radius: 8, vx: 0, vy: 0 };
       const keys = new Set();
       const activePointers = new Map();
+      const joystickValues = { left: 0, right: 0 };
+      const joystickSpeed = 220;
+      const joystickDeadZone = .14;
       const winningScore = 5;
       let mode = "cpu";
       let running = false;
@@ -383,13 +386,18 @@
       }
 
       function update(delta) {
-        if (keys.has("w") || (mode === "cpu" && keys.has("arrowup"))) player.y -= paddle.speed * delta;
-        if (keys.has("s") || (mode === "cpu" && keys.has("arrowdown"))) player.y += paddle.speed * delta;
+        const leftKeyboard = Number(keys.has("s")) - Number(keys.has("w")) +
+          Number(mode === "cpu" && keys.has("arrowdown")) - Number(mode === "cpu" && keys.has("arrowup"));
+        player.y += (leftKeyboard
+          ? leftKeyboard * paddle.speed
+          : joystickValues.left * joystickSpeed) * delta;
         player.y = Math.max(0, Math.min(height - paddle.height, player.y));
 
         if (mode === "two") {
-          if (keys.has("arrowup")) cpu.y -= paddle.speed * delta;
-          if (keys.has("arrowdown")) cpu.y += paddle.speed * delta;
+          const rightKeyboard = Number(keys.has("arrowdown")) - Number(keys.has("arrowup"));
+          cpu.y += (rightKeyboard
+            ? rightKeyboard * paddle.speed
+            : joystickValues.right * joystickSpeed) * delta;
         } else {
           const cpuTarget = ball.y - paddle.height / 2;
           const cpuDifference = cpuTarget - cpu.y;
@@ -543,13 +551,16 @@
         const maxOffset = bounds.height / 2 - knob.offsetHeight / 2;
         const offset = Math.max(-maxOffset, Math.min(maxOffset, event.clientY - (bounds.top + bounds.height / 2)));
         knob.style.top = `${bounds.height / 2 + offset}px`;
-        const controlledPaddle = pad.dataset.side === "right" ? cpu : player;
-        const range = (height - paddle.height) / 2;
-        controlledPaddle.y = range + (offset / maxOffset) * range;
+        const strength = Math.abs(offset) / maxOffset;
+        const side = pad.dataset.side;
+        joystickValues[side] = strength <= joystickDeadZone
+          ? 0
+          : Math.sign(offset) * ((strength - joystickDeadZone) / (1 - joystickDeadZone));
       }
 
       function centerJoystick(pad) {
         pad.querySelector(".joystick-knob").style.top = "50%";
+        joystickValues[pad.dataset.side] = 0;
       }
 
       joystickPads.forEach((pad) => {
